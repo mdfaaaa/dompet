@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "description": "Dompet pribadi dual-currency (IDR &amp; EGP) untuk mahasiswa di Haytasik, Kairo. Pisahkan Tabungan IDR dan Pegangan EGP, kurs manual, budgeting per pos, dan localStorage.",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "dompet masisir",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "dompet",
+  "start_url": "/",
+  "theme_color": "#f6f3ec"
+}
