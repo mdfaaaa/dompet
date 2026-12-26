@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f3ec" id="meta-theme-color" />
+  <title>Dompet Haytasik — Buku Kas IDR &amp; EGP</title>
+  <meta
+    name="description"
+    content="Dompet pribadi dual-currency (IDR & EGP) untuk mahasiswa di Haytasik, Kairo. Pisahkan Tabungan IDR dan Pegangan EGP, kurs manual, budgeting per pos, dan localStorage."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16v12H4z" />
+            <path d="M4 10h16" />
+            <path d="M15 14h2" />
+          </svg>
+        </div>
+        <div class="header-titles">
+          <h1 class="header-title" id="header-title">Dompet</h1>
+          <span class="header-subtitle" id="header-subtitle">Haytasik &middot; IDR / EGP</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btn-open-data" aria-label="Kelola data dan cadangan" title="Data & Cadangan">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="9" ry="3" />
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+          </svg>
+          <span>Data</span>
+        </button>
+
+        <button type="button" class="theme-btn" id="btn-theme-toggle" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
+          <span class="theme-track" aria-hidden="true"></span>
+          <span class="theme-label" id="theme-label">Gelap</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="app-main">
+      <!-- ==================== TAB: INPUT / OUTPUT ==================== -->
+      <section class="screen" id="screen-io" data-screen="io" aria-label="Input dan Output Transaksi" hidden>
+        <div class="io-subtabs" role="tablist" aria-label="Jenis transaksi">
+          <button type="button" class="io-tab-btn" role="tab" aria-selected="false" data-io="in">Masuk</button>
+          <button type="button" class="io-tab-btn is-active" role="tab" aria-selected="true" data-io="out">Keluar</button>
+          <button type="button" class="io-tab-btn" role="tab" aria-selected="false" data-io="transfer">Transfer</button>
+        </div>
+
+        <!-- SUB-TAB: MASUK -->
+        <div class="io-panel" data-panel="in" hidden>
+          <form id="form-in" class="ledger-form" novalidate>
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label">Mata uang masuk</label>
+                <span class="field-hint">IDR atau EGP</span>
+              </div>
+              <div class="seg-row" role="group" aria-label="Pilih mata uang pemasukan">
+                <button type="button" class="seg-btn is-active" data-in-curr="IDR">IDR (Rupiah)</button>
+                <button type="button" class="seg-btn" data-in-curr="EGP">EGP (Pound)</button>
+              </div>
+            </div>
+
+            <div class="field-group" id="in-target-group">
+              <div class="field-label-row">
+                <label class="field-label">Alokasi saldo tujuan</label>
+                <span class="field-hint">Dari IDR</span>
+              </div>
+              <div class="seg-row" role="group" aria-label="Pilih saldo tujuan">
+                <button type="button" class="seg-btn is-active" data-in-target="savings">Tabungan (IDR)</button>
+                <button type="button" class="seg-btn" data-in-target="cash">Pegangan (EGP)</button>
+              </div>
+            </div>
+
+            <div class="info-strip" id="in-egp-locked-note" hidden>
+              <span>Tujuan otomatis:</span>
+              <strong>Pegangan (EGP)</strong>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="in-amount">Nominal masuk</label>
+                <span class="field-hint num" id="in-dest-balance"></span>
+              </div>
+              <div class="input-wrap">
+                <span class="input-prefix num" id="in-amount-prefix">Rp</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="in-amount"
+                  class="text-input num"
+                  placeholder="0"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field-group" id="in-fx-row" hidden>
+              <div class="field-label-row">
+                <label class="field-label" for="in-fx-rate">Kurs manual konversi</label>
+                <span class="field-hint">IDR per 1 EGP</span>
+              </div>
+              <div class="input-wrap">
+                <span class="input-prefix num">1 EGP =</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="in-fx-rate"
+                  class="text-input num"
+                  placeholder="325"
+                  autocomplete="off"
+                />
+                <span class="input-suffix num">IDR</span>
+              </div>
+              <div class="preview-box">
+                <span>Masuk ke Pegangan (EGP)</span>
+                <strong class="num accent-text" id="in-preview">+EGP 0</strong>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label" for="in-note">Catatan <span class="opt">(opsional)</span></label>
+                <input type="text" id="in-note" class="text-input" placeholder="Mis. Kiriman bulanan" maxlength="100" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="in-date">Waktu</label>
+                <input type="datetime-local" id="in-date" class="text-input num" />
+              </div>
+            </div>
+
+            <p class="form-error" id="in-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary btn-block">Simpan Pemasukan</button>
+          </form>
+        </div>
+
+        <!-- SUB-TAB: KELUAR -->
+        <div class="io-panel" data-panel="out">
+          <form id="form-out" class="ledger-form" novalidate>
+            <div class="source-banner" id="out-source-banner">
+              <div class="source-banner-left">
+                <span class="source-key">Sumber saldo</span>
+                <strong id="out-source-name">Pegangan (EGP)</strong>
+              </div>
+              <span class="source-bal num" id="out-source-balance">EGP 0</span>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="out-amount">Nominal keluar</label>
+                <span class="field-hint num" id="out-currency-unit">EGP</span>
+              </div>
+              <div class="input-wrap">
+                <span class="input-prefix num" id="out-amount-prefix">EGP</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="out-amount"
+                  class="text-input num"
+                  placeholder="0"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field-group" id="out-budget-row">
+              <div class="field-label-row">
+                <label class="field-label" for="out-budget">Pos budgeting</label>
+                <span class="field-hint">Opsional</span>
+              </div>
+              <select id="out-budget" class="text-input select-input"></select>
+              <p class="field-warn" id="out-budget-warn" hidden></p>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label" for="out-note">Catatan <span class="opt">(opsional)</span></label>
+                <input type="text" id="out-note" class="text-input" placeholder="Mis. Makan siang" maxlength="100" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="out-date">Waktu</label>
+                <input type="datetime-local" id="out-date" class="text-input num" />
+              </div>
+            </div>
+
+            <label class="secondary-toggle" for="toggle-out-idr">
+              <span class="secondary-toggle-text">
+                <strong>Potong dari Tabungan (IDR)</strong>
+                <small>Opsi sekunder di luar Pegangan EGP</small>
+              </span>
+              <input type="checkbox" id="toggle-out-idr" class="toggle-check" />
+              <span class="toggle-pill" aria-hidden="true"></span>
+            </label>
+
+            <p class="field-warn" id="out-balance-warn" hidden></p>
+            <p class="form-error" id="out-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary btn-block">Catat Pengeluaran</button>
+          </form>
+        </div>
+
+        <!-- SUB-TAB: TRANSFER -->
+        <div class="io-panel" data-panel="transfer" hidden>
+          <form id="form-transfer" class="ledger-form" novalidate>
+            <div class="swap-pair">
+              <div class="swap-wallet">
+                <label class="swap-role" for="transfer-from-wallet">Dari</label>
+                <select id="transfer-from-wallet" class="swap-select" aria-label="Pilih dompet asal transfer">
+                  <option value="savings">Tabungan (IDR)</option>
+                  <option value="cash">Pegangan (EGP)</option>
+                </select>
+                <span class="swap-bal num" id="transfer-from-bal">Rp 0</span>
+              </div>
+              <button type="button" class="swap-btn" id="btn-swap-dir" aria-label="Tukar arah transfer" title="Tukar arah transfer">
+                &#8644;
+              </button>
+              <div class="swap-wallet is-dest">
+                <label class="swap-role" for="transfer-to-wallet">Ke</label>
+                <select id="transfer-to-wallet" class="swap-select" aria-label="Pilih dompet tujuan transfer">
+                  <option value="cash">Pegangan (EGP)</option>
+                  <option value="savings">Tabungan (IDR)</option>
+                </select>
+                <span class="swap-bal num" id="transfer-to-bal">EGP 0</span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="transfer-amount">Nominal dikonversi</label>
+                <span class="field-hint num" id="transfer-amount-unit">IDR</span>
+              </div>
+              <div class="input-wrap">
+                <span class="input-prefix num" id="transfer-amount-prefix">Rp</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="transfer-amount"
+                  class="text-input num"
+                  placeholder="0"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="transfer-fx-rate">Kurs manual</label>
+                <span class="field-hint">Dapat diubah</span>
+              </div>
+              <div class="input-wrap">
+                <span class="input-prefix num">1 EGP =</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="transfer-fx-rate"
+                  class="text-input num"
+                  placeholder="325"
+                  autocomplete="off"
+                  required
+                />
+                <span class="input-suffix num">IDR</span>
+              </div>
+              <label class="checkbox-inline" for="transfer-save-fx">
+                <input type="checkbox" id="transfer-save-fx" checked />
+                <span>Simpan kurs ini sebagai kurs aktif</span>
+              </label>
+            </div>
+
+            <div class="preview-card">
+              <div class="preview-line">
+                <span>Saldo terpotong</span>
+                <strong class="num" id="transfer-preview-out">&minus;Rp 0</strong>
+              </div>
+              <div class="preview-divider"></div>
+              <div class="preview-line">
+                <span>Saldo diterima</span>
+                <strong class="num accent-text" id="transfer-preview-in">+EGP 0</strong>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label" for="transfer-note">Catatan <span class="opt">(opsional)</span></label>
+                <input type="text" id="transfer-note" class="text-input" placeholder="Mis. Tukar via loket" maxlength="100" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="transfer-date">Waktu</label>
+                <input type="datetime-local" id="transfer-date" class="text-input num" />
+              </div>
+            </div>
+
+            <p class="field-warn" id="transfer-balance-warn" hidden></p>
+            <p class="form-error" id="transfer-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary btn-block">Proses Transfer</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: DOMPET (HOME) ==================== -->
+      <section class="screen screen-dompet is-active" id="screen-dompet" data-screen="dompet" aria-label="Ringkasan Dompet">
+        <!-- Active Kurs Bar + Quick Inline Edit -->
+        <div class="kurs-card">
+          <div class="kurs-row">
+            <div class="kurs-meta">
+              <span class="kurs-key">Kurs</span>
+              <span class="kurs-val num" id="kurs-display">1 EGP = Rp 325</span>
+            </div>
+<div class="kurs-actions">
+  <button type="button" class="text-action-btn icon-btn" id="btn-kurs-refresh" title="Refresh kurs" aria-label="Refresh kurs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+      <polyline points="21 3 21 9 15 9"/>
+    </svg>
+  </button>
+  <button type="button" class="text-action-btn icon-btn" id="btn-kurs-edit" title="Edit kurs" aria-label="Edit kurs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 20h9"/>
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+    </svg>
+  </button>
+</div>
+          </div>
+          <span class="kurs-updated" id="kurs-updated">Diperbarui baru saja</span>
+
+          <form id="form-kurs" class="kurs-editor" hidden novalidate>
+            <div class="kurs-editor-row">
+              <div class="input-wrap input-wrap-sm">
+                <span class="input-prefix num">1 EGP =</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="input-kurs-inline"
+                  class="text-input num"
+                  aria-label="Kurs manual IDR per 1 EGP"
+                  autocomplete="off"
+                />
+                <span class="input-suffix num">IDR</span>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+              <button type="button" class="btn btn-quiet btn-sm" id="btn-kurs-cancel">Batal</button>
+            </div>
+            <p class="form-error" id="kurs-error" role="alert" hidden></p>
+          </form>
+        </div>
+
+        <!-- Dual Currency Wallet Cards -->
+        <div class="wallet-grid">
+          <article class="wallet-card" id="card-savings">
+            <div class="wallet-top">
+              <span class="wallet-name">Tabungan</span>
+              <span class="wallet-code">IDR</span>
+            </div>
+            <div class="wallet-balance num" id="bal-savings">Rp 0</div>
+            <button type="button" class="wallet-link" id="btn-filter-savings">
+              <span>Riwayat terkait</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </article>
+
+          <article class="wallet-card is-egp" id="card-cash">
+            <div class="wallet-top">
+              <span class="wallet-name">Pegangan</span>
+              <span class="wallet-code">EGP</span>
+            </div>
+            <div class="wallet-balance num" id="bal-cash">EGP 0</div>
+            <button type="button" class="wallet-link" id="btn-filter-cash">
+              <span>Riwayat terkait</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </article>
+        </div>
+
+        <!-- Controlled Scroll Ledger History -->
+        <div class="history-section">
+          <div class="history-head">
+            <div class="history-title-group">
+              <h2 class="history-title">Riwayat Keseluruhan</h2>
+              <span class="count-pill num" id="tx-count">0</span>
+            </div>
+            <div class="wallet-filter-chip" id="active-wallet-filter" hidden>
+              <span id="active-wallet-filter-label"></span>
+              <button type="button" id="btn-clear-wallet-filter" aria-label="Hapus filter dompet">&times;</button>
+            </div>
+          </div>
+
+          <div class="filter-bar" role="group" aria-label="Filter jenis transaksi">
+            <button type="button" class="filter-btn is-active" data-filter="all">Semua</button>
+            <button type="button" class="filter-btn" data-filter="in">Masuk</button>
+            <button type="button" class="filter-btn" data-filter="out">Keluar</button>
+            <button type="button" class="filter-btn" data-filter="transfer">Transfer</button>
+          </div>
+
+          <div class="tx-scroll-box">
+            <ul class="tx-list" id="tx-list"></ul>
+            <div class="empty-state" id="tx-empty" hidden>
+              <p class="empty-title">Belum ada transaksi yang cocok.</p>
+              <p class="empty-desc">Tambahkan transaksi masuk, keluar, atau transfer lewat tab Input/Output.</p>
+              <button type="button" class="btn btn-quiet btn-sm" id="btn-empty-add-tx">Catat transaksi</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: BUDGETING ==================== -->
+      <section class="screen" id="screen-budget" data-screen="budget" aria-label="Budgeting dan Saran Harian" hidden>
+        <div class="budget-toolbar">
+          <div class="scope-switch" role="group" aria-label="Rentang perhitungan terpakai">
+            <button type="button" class="scope-btn is-active" data-scope="all">Semua</button>
+            <button type="button" class="scope-btn" data-scope="month">Bulan ini</button>
+          </div>
+          <button type="button" class="add-pos-btn" id="btn-add-budget">+ Tambah budgeting</button>
+        </div>
+
+        <!-- Totals Summary Strip -->
+        <div class="budget-summary">
+          <div class="summary-cell">
+            <span class="summary-lbl">Terpakai</span>
+            <strong class="summary-val num" id="budget-total-spent">EGP 0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-lbl">Total target</span>
+            <strong class="summary-val num" id="budget-total-limit">EGP 0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-lbl">Sisa pos</span>
+            <strong class="summary-val num accent-text" id="budget-total-rem">EGP 0</strong>
+          </div>
+        </div>
+        <p class="budget-subnote" id="budget-uncat-note" hidden></p>
+
+        <!-- Pos List -->
+        <div class="pos-list" id="budget-list"></div>
+        <div class="empty-state" id="budget-empty" hidden>
+          <p class="empty-title">Belum ada pos budgeting.</p>
+          <p class="empty-desc">Buat pos seperti makan harian, patungan asrama, atau kuota untuk memantau pemakaian EGP.</p>
+        </div>
+
+        <!-- Deterministic Saran Budgeting -->
+        <section class="saran-card" aria-label="Saran Budgeting Deterministik">
+          <div class="saran-top">
+            <span class="saran-badge">Saran Budgeting</span>
+            <span class="saran-method">Deterministik</span>
+          </div>
+
+          <div class="saran-allowance num" id="saran-daily">EGP 0 / hari</div>
+          <p class="saran-formula num" id="saran-formula-text"></p>
+          <p class="saran-status" id="saran-status" hidden></p>
+
+          <div class="saran-params">
+            <div class="field-group">
+              <label class="field-label" for="input-reserve">Cadangan aman (EGP)</label>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="input-reserve"
+                class="text-input input-sm num"
+                placeholder="0"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-days">Sisa hari</label>
+              <input
+                type="number"
+                step="1"
+                id="input-days"
+                class="text-input input-sm num"
+                placeholder="20"
+              />
+            </div>
+          </div>
+
+          <div class="saran-alloc" id="saran-alloc-wrap" hidden>
+            <div class="saran-alloc-head">
+              <span>Alokasi pos</span>
+              <span>Harian &middot; Sisa siklus</span>
+            </div>
+            <ul class="saran-alloc-list" id="saran-alloc-list"></ul>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Fixed 3-Tab Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <button type="button" class="nav-btn" data-tab="io" aria-current="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="17 1 21 5 17 9" />
+          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+          <polyline points="7 23 3 19 7 15" />
+          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+        </svg>
+        <span>Input/Output</span>
+      </button>
+
+      <button type="button" class="nav-btn is-active" data-tab="dompet" aria-current="page">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 7H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z" />
+          <circle cx="16" cy="13" r="1.2" />
+        </svg>
+        <span>Dompet</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="budget" aria-current="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+        <span>Budgeting</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: DETAIL TRANSAKSI ==================== -->
+  <div class="modal-backdrop" id="modal-tx" role="dialog" aria-modal="true" aria-labelledby="modal-tx-title" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-tx-title">Detail Transaksi</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-tx" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-tx-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-outline btn-block" id="btn-tx-delete">Hapus &amp; Batalkan Efek Saldo</button>
+        <div class="confirm-strip" id="tx-delete-confirm" hidden>
+          <p>Hapus transaksi ini dan kembalikan saldo dompet terkait?</p>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-danger btn-sm" id="btn-tx-delete-yes">Ya, hapus</button>
+            <button type="button" class="btn btn-quiet btn-sm" id="btn-tx-delete-no">Batal</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT POS BUDGETING ==================== -->
+  <div class="modal-backdrop" id="modal-budget" role="dialog" aria-modal="true" aria-labelledby="modal-budget-title" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-budget-title">Tambah Pos Budgeting</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-budget" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="form-budget" class="modal-body ledger-form" novalidate>
+        <input type="hidden" id="budget-edit-id" value="" />
+        <div class="field-group">
+          <label class="field-label" for="budget-name">Nama pos</label>
+          <input type="text" id="budget-name" class="text-input" placeholder="Mis. Makan harian" maxlength="60" required />
+        </div>
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="budget-limit">Target batas (EGP)</label>
+            <input type="text" inputmode="decimal" id="budget-limit" class="text-input num" placeholder="1800" autocomplete="off" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="budget-weight">Bobot <span class="opt">(opsional)</span></label>
+            <input type="text" inputmode="decimal" id="budget-weight" class="text-input num" placeholder="Mis. 50" autocomplete="off" />
+          </div>
+        </div>
+        <p class="modal-hint">Bobot dipakai untuk menghitung porsi alokasi pada kotak Saran Budgeting. Bila dikosongkan, porsi mengikuti proporsi target EGP.</p>
+        <p class="form-error" id="budget-error" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-block">Simpan Pos</button>
+          <button type="button" class="btn btn-danger-outline btn-block" id="btn-budget-delete" hidden>Hapus Pos Ini</button>
+        </div>
+
+        <div class="confirm-strip" id="budget-delete-confirm" hidden>
+          <p>Hapus pos ini? Transaksi lama tetap tersimpan tanpa pos dan saldo tidak berubah.</p>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-danger btn-sm" id="btn-budget-delete-yes">Ya, hapus pos</button>
+            <button type="button" class="btn btn-quiet btn-sm" id="btn-budget-delete-no">Batal</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DATA, CADANGAN & SALDO ==================== -->
+  <div class="modal-backdrop" id="modal-data" role="dialog" aria-modal="true" aria-labelledby="modal-data-title" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-data-title">Data Lokal &amp; Cadangan</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-data" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body data-modal-body">
+        <div class="data-block">
+          <h3 class="data-block-title">Export / Import Cadangan</h3>
+          <p class="data-block-desc">Seluruh data tersimpan di <code>localStorage</code> browser ini. Unduh cadangan JSON secara berkala.</p>
+          <div class="data-btn-grid">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-export-json">Export JSON</button>
+            <button type="button" class="btn btn-quiet btn-sm" id="btn-export-csv">Export CSV</button>
+            <label class="btn btn-quiet btn-sm file-btn" for="input-import-json">Import JSON</label>
+            <input type="file" id="input-import-json" accept="application/json,.json" class="sr-only" />
+          </div>
+          <p class="form-error" id="import-feedback" role="alert" hidden></p>
+          <div class="confirm-strip" id="import-confirm-box" hidden>
+            <p id="import-confirm-summary"></p>
+            <div class="confirm-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-import-confirm">Terapkan data</button>
+              <button type="button" class="btn btn-quiet btn-sm" id="btn-import-cancel">Batal</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="data-block">
+          <h3 class="data-block-title">Sesuaikan Saldo Manual</h3>
+          <p class="data-block-desc">Ubah langsung angka saldo Tabungan atau Pegangan bila ingin menyamakan dengan kondisi kas nyata.</p>
+          <form id="form-manual-balance" class="ledger-form" novalidate>
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label" for="manual-idr">Tabungan (IDR)</label>
+                <input type="text" inputmode="decimal" id="manual-idr" class="text-input input-sm num" autocomplete="off" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="manual-egp">Pegangan (EGP)</label>
+                <input type="text" inputmode="decimal" id="manual-egp" class="text-input input-sm num" autocomplete="off" />
+              </div>
+            </div>
+            <p class="form-error" id="manual-bal-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-quiet btn-sm btn-block">Simpan Penyesuaian Saldo</button>
+          </form>
+        </div>
+
+        <div class="data-block">
+          <h3 class="data-block-title">Reset</h3>
+          <div class="data-btn-pair">
+            <button type="button" class="btn btn-quiet btn-sm" id="btn-reset-sample">Muat data contoh</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btn-reset-empty">Kosongkan data</button>
+          </div>
+          <div class="confirm-strip" id="reset-confirm-box" hidden>
+            <p id="reset-confirm-text"></p>
+            <div class="confirm-actions">
+              <button type="button" class="btn btn-danger btn-sm" id="btn-reset-confirm-yes">Lanjutkan</button>
+              <button type="button" class="btn btn-quiet btn-sm" id="btn-reset-confirm-no">Batal</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
